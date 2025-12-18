@@ -1,0 +1,40 @@
+services:
+  data:
+    image: mariadb:latest
+    container_name: data
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    networks:
+      - tp3_net
+
+  script:
+    build: ./script
+    image: tp3-php-mysqli
+    container_name: script
+    volumes:
+      - ./src:/app
+    networks:
+      - tp3_net
+    depends_on:
+      - data
+
+  http:
+    image: nginx:1.29
+    container_name: http
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src:/app:ro
+      - ./config/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - tp3_net
+    depends_on:
+      - script
+
+networks:
+  tp3_net:
+    external: true
+    name: tp3_net
+
